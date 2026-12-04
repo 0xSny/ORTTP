@@ -153,8 +153,8 @@ struct ContentView: View {
         VStack(spacing: 8) {
             Divider()
             HStack(spacing: 8) {
-                PasteButton(supportedContentTypes: [.image, .plainText, .utf8PlainText]) { providers in
-                    client.handlePasteProviders(providers)
+                PasteButton(payloadType: PastedClipPayload.self) { payloads in
+                    client.handlePastedPayloads(payloads)
                 }
                 .labelStyle(.titleAndIcon)
                 .buttonBorderShape(.capsule)

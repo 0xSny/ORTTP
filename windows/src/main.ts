@@ -467,6 +467,11 @@ saveSettingsBtn.onclick = () => {
   localStorage.setItem('orttp_server_url', serverUrl);
   localStorage.setItem('orttp_device_name', deviceName);
   localStorage.setItem('orttp_token', token);
+  void invoke('sync_tray_config', {
+    serverUrl,
+    token: token || null,
+    sender: deviceName,
+  });
   syncToolbarState();
   settingsPanel.classList.add('hidden');
   connectWS();

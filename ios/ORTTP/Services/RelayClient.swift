@@ -3,6 +3,29 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+enum PastedClipPayload: Transferable {
+    case image(Data)
+    case text(String)
+
+    static var transferRepresentation: some TransferRepresentation {
+        DataRepresentation(importedContentType: .png) { data in
+            .image(data)
+        }
+        DataRepresentation(importedContentType: .jpeg) { data in
+            .image(data)
+        }
+        DataRepresentation(importedContentType: .image) { data in
+            .image(data)
+        }
+        DataRepresentation(importedContentType: .utf8PlainText) { data in
+            .text(String(data: data, encoding: .utf8) ?? "")
+        }
+        DataRepresentation(importedContentType: .plainText) { data in
+            .text(String(data: data, encoding: .utf8) ?? "")
+        }
+    }
+}
+
 @MainActor
 final class RelayClient: ObservableObject {
     static let defaultServerURL = "http://192.168.1.75:8765"
@@ -236,62 +259,30 @@ final class RelayClient: ObservableObject {
         }
     }
 
-    func handlePasteProviders(_ providers: [NSItemProvider]) {
-        guard let provider = providers.first else { return }
-        Task {
-            if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-                if let imgData = await loadImageData(from: provider) {
-                    await sendImage(data: imgData, fileName: "paste.png", mimeType: "image/png")
-                    return
-                }
-            }
-            if provider.canLoadObject(ofClass: String.self) {
-                if let text = await loadString(from: provider) {
-                    await sendText(text)
-                    return
-                }
-            }
+    func handlePastedPayloads(_ payloads: [PastedClipPayload]) {
+        guard let first = payloads.first else {
             showToast("剪贴板中没有支持的文字或图片")
+            return
         }
-    }
-
-    private func loadImageData(from provider: NSItemProvider) async -> Data? {
-        if provider.hasItemConformingToTypeIdentifier(UTType.png.identifier) {
-            if let data = await loadDataRepresentation(provider: provider, typeId: UTType.png.identifier) {
-                return data
-            }
-        }
-        if provider.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier) {
-            if let data = await loadDataRepresentation(provider: provider, typeId: UTType.jpeg.identifier) {
-                return data
-            }
-        }
-        if let data = await loadDataRepresentation(provider: provider, typeId: UTType.image.identifier) {
-            return data
-        }
-        return await withCheckedContinuation { cont in
-            provider.loadObject(ofClass: UIImage.self) { obj, _ in
-                if let img = obj as? UIImage {
-                    cont.resume(returning: img.pngData() ?? img.jpegData(compressionQuality: 0.92))
+        Task {
+            switch first {
+            case .image(let data):
+                if data.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
+                    await sendImage(data: data, fileName: "paste.png", mimeType: "image/png")
+                } else if data.starts(with: [0xFF, 0xD8, 0xFF]) {
+                    await sendImage(data: data, fileName: "paste.jpg", mimeType: "image/jpeg")
+                } else if let pngData = UIImage(data: data)?.pngData() {
+                    await sendImage(data: pngData, fileName: "paste.png", mimeType: "image/png")
                 } else {
-                    cont.resume(returning: nil)
+                    await sendImage(data: data, fileName: "paste.png", mimeType: "image/png")
                 }
-            }
-        }
-    }
-
-    private func loadDataRepresentation(provider: NSItemProvider, typeId: String) async -> Data? {
-        await withCheckedContinuation { cont in
-            provider.loadDataRepresentation(forTypeIdentifier: typeId) { data, _ in
-                cont.resume(returning: data)
-            }
-        }
-    }
-
-    private func loadString(from provider: NSItemProvider) async -> String? {
-        await withCheckedContinuation { cont in
-            provider.loadObject(ofClass: String.self) { obj, _ in
-                cont.resume(returning: obj as? String)
+            case .text(let text):
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if trimmed.isEmpty {
+                    showToast("剪贴板文字为空")
+                } else {
+                    await sendText(text)
+                }
             }
         }
     }
