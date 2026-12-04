@@ -15,12 +15,19 @@
       "iconURL": "https://raw.githubusercontent.com/0xSny/ORTTP/main/ios/AppIcon.png",
       "tintColor": "#2563EB",
       "category": "UTILITIES",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "versionDate": "2026-12-04",
-      "versionDescription": "修复公网 HTTP 被 iOS ATS 拦截的问题，支持测试连接时同步校验访问口令",
-      "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.1/ORTTP-1.0.1.ipa",
-      "size": 541633,
+      "versionDescription": "新增10分钟自动销毁机制，支持在卡片查看剩余销毁时间",
+      "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.2/ORTTP-1.0.2.ipa",
+      "size": 544017,
       "versions": [
+        {
+          "version": "1.0.2",
+          "date": "2026-12-04",
+          "localizedDescription": "新增10分钟自动销毁机制，支持在卡片查看剩余销毁时间",
+          "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.2/ORTTP-1.0.2.ipa",
+          "size": 544017
+        },
         {
           "version": "1.0.1",
           "date": "2026-12-04",
