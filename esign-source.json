@@ -15,12 +15,19 @@
       "iconURL": "https://raw.githubusercontent.com/0xSny/ORTTP/main/ios/AppIcon.png",
       "tintColor": "#2563EB",
       "category": "UTILITIES",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "versionDate": "2026-12-04",
-      "versionDescription": "初版发布：支持 N1 局域网实时互传图文、免弹窗一键粘贴发送与快捷复制",
-      "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.0/ORTTP-1.0.0.ipa",
-      "size": 537092,
+      "versionDescription": "修复公网 HTTP 被 iOS ATS 拦截的问题，支持测试连接时同步校验访问口令",
+      "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.1/ORTTP-1.0.1.ipa",
+      "size": 541633,
       "versions": [
+        {
+          "version": "1.0.1",
+          "date": "2026-12-04",
+          "localizedDescription": "修复公网 HTTP 被 iOS ATS 拦截的问题，支持测试连接时同步校验访问口令",
+          "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.1/ORTTP-1.0.1.ipa",
+          "size": 541633
+        },
         {
           "version": "1.0.0",
           "date": "2026-12-04",
