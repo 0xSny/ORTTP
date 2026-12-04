@@ -1,0 +1,23 @@
+[package]
+name = "orttp-desktop"
+version = "1.0.0"
+description = "ORTTP Windows Clipboard Relay Client"
+authors = ["0xSny"]
+edition = "2021"
+
+[lib]
+name = "orttp_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-global-shortcut = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "multipart", "json"] }
+dirs = "5"

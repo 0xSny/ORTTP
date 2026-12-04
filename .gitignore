@@ -1,0 +1,9 @@
+dist/
+server/data/
+windows/node_modules/
+windows/dist/
+windows/src-tauri/target/
+ios/build/
+ios/*.xcodeproj/
+.DS_Store
+Thumbs.db

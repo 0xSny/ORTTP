@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORTTP 局域网剪贴中转</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f5f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok: #10b981;
+      --danger: #ef4444;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #1f2937;
+        --accent: #3b82f6;
+        --accent-hover: #2563eb;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; background: #9ca3af; }
+    .dot.on { background: var(--ok); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18); }
+    .composer {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; margin-bottom: 16px;
+    }
+    textarea {
+      width: 100%; min-height: 74px; resize: vertical;
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; font: inherit; background: transparent; color: var(--text);
+    }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center;
+    }
+    button, label.btn {
+      border: 0; border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      background: var(--border); color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger { color: var(--danger); }
+    .spacer { flex: 1; }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    .meta {
+      display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; background: rgba(37, 99, 235, 0.12);
+      color: var(--accent); font-weight: 600;
+    }
+    .text-body { white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+    .thumb {
+      max-width: 100%; max-height: 320px; border-radius: 10px;
+      display: block; cursor: zoom-in; border: 1px solid var(--border);
+    }
+    .card-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: #111827; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 0.95; }
+    .token-bar {
+      display: flex; gap: 8px; margin-bottom: 12px;
+    }
+    .token-bar input {
+      flex: 1; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85);
+      display: none; align-items: center; justify-content: center; padding: 20px; z-index: 60;
+    }
+    .modal.open { display: flex; }
+    .modal img { max-width: 100%; max-height: 90vh; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><span id="dot" class="dot"></span>ORTTP Web 兜底端</div>
+      <div style="display:flex;gap:8px;">
+        <button id="refreshBtn">刷新</button>
+        <button id="clearBtn" class="danger">清空</button>
+      </div>
+    </header>
+
+    <div id="tokenBar" class="token-bar" style="display:none;">
+      <input id="tokenInput" type="password" placeholder="服务端已启用口令，请输入 Token" />
+      <button id="saveTokenBtn" class="primary">保存口令</button>
+    </div>
+
+    <section class="composer" id="dropZone">
+      <textarea id="textInput" placeholder="输入文字（Enter 发送，Shift+Enter 换行），或直接 Ctrl+V 粘贴文字/图片，或拖拽图片到此"></textarea>
+      <div class="actions">
+        <button id="pasteSendBtn" class="primary">粘贴并发送</button>
+        <label class="btn">选择图片<input id="fileInput" type="file" accept="image/*" multiple hidden /></label>
+        <span class="spacer"></span>
+        <button id="sendTextBtn" class="primary">发送文字</button>
+      </div>
+    </section>
+
+    <div id="list" class="list"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="modal" class="modal" onclick="this.classList.remove('open')">
+    <img id="modalImg" alt="preview" />
+  </div>
+
+  <script>
+    const listEl = document.getElementById('list');
+    const dotEl = document.getElementById('dot');
+    const textInput = document.getElementById('textInput');
+    const fileInput = document.getElementById('fileInput');
+    const toastEl = document.getElementById('toast');
+    const tokenBar = document.getElementById('tokenBar');
+    const tokenInput = document.getElementById('tokenInput');
+    let token = localStorage.getItem('orttp_web_token') || '';
+    tokenInput.value = token;
+    let items = [];
+    let ws;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    }
+
+    function authHeaders(extra = {}) {
+      return token ? { ...extra, 'X-Token': token } : extra;
+    }
+
+    function withToken(url) {
+      if (!token) return url;
+      const sep = url.includes('?') ? '&' : '?';
+      return `${url}${sep}token=${encodeURIComponent(token)}`;
+    }
+
+    async function loadItems() {
+      const h = await fetch('/api/health').then(r => r.json()).catch(() => null);
+      if (h && h.authRequired && !token) tokenBar.style.display = 'flex';
+      const res = await fetch('/api/items', { headers: authHeaders() });
+      if (res.status === 401) {
+        tokenBar.style.display = 'flex';
+        showToast('需要有效口令');
+        return;
+      }
+      const data = await res.json();
+      items = data.items || [];
+      render();
+    }
+
+    function render() {
+      if (!items.length) {
+        listEl.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">暂无内容，试着粘贴文字或图片发送吧</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      for (const it of items) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `<span class="badge">${escapeHtml(it.sender || 'Unknown')}</span><span>${new Date(it.createdAt).toLocaleTimeString()}</span>`;
+        card.appendChild(meta);
+
+        if (it.kind === 'image') {
+          const img = document.createElement('img');
+          img.className = 'thumb';
+          img.src = withToken(it.thumbUrl || it.imageUrl);
+          img.onclick = () => {
+            document.getElementById('modalImg').src = withToken(it.imageUrl);
+            document.getElementById('modal').classList.add('open');
+          };
+          card.appendChild(img);
+        } else {
+          const body = document.createElement('div');
+          body.className = 'text-body';
+          body.textContent = it.text || '';
+          card.appendChild(body);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+        const copyBtn = document.createElement('button');
+        copyBtn.textContent = it.kind === 'image' ? '复制图片' : '复制文字';
+        copyBtn.onclick = () => copyItem(it);
+        actions.appendChild(copyBtn);
+
+        if (it.kind === 'image') {
+          const dl = document.createElement('button');
+          dl.textContent = '下载原图';
+          dl.onclick = () => window.open(withToken(it.imageUrl), '_blank');
+          actions.appendChild(dl);
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'danger';
+        delBtn.textContent = '删除';
+        delBtn.onclick = async () => {
+          await fetch(`/api/items/${encodeURIComponent(it.id)}`, { method: 'DELETE', headers: authHeaders() });
+        };
+        actions.appendChild(delBtn);
+
+        card.appendChild(actions);
+        listEl.appendChild(card);
+      }
+    }
+
+    async function copyItem(it) {
+      try {
+        if (it.kind === 'text') {
+          await navigator.clipboard.writeText(it.text || '');
+          showToast('已复制文字');
+        } else {
+          const resp = await fetch(withToken(it.imageUrl));
+          const blob = await resp.blob();
+          const pngBlob = blob.type === 'image/png' ? blob : await toPngBlob(blob);
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+          showToast('已复制图片');
+        }
+      } catch (e) {
+        showToast('浏览器限制剪贴板，请右键或下载原图');
+      }
+    }
+
+    function toPngBlob(blob) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          c.toBlob(b => b ? resolve(b) : reject(new Error('toBlob failed')), 'image/png');
+        };
+        img.onerror = reject;
+        img.src = URL.createObjectURL(blob);
+      });
+    }
+
+    async function sendText(text) {
+      if (!text.trim()) return;
+      const res = await fetch('/api/text', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ text, sender: 'Web' })
+      });
+      if (res.ok) {
+        textInput.value = '';
+        showToast('已发送');
+      }
+    }
+
+    async function sendImage(file) {
+      const fd = new FormData();
+      fd.append('file', file, file.name || 'image.png');
+      fd.append('sender', 'Web');
+      const res = await fetch('/api/image', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: fd
+      });
+      if (res.ok) showToast('图片已发送');
+    }
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(withToken(`${proto}//${location.host}/ws`));
+      ws.onopen = () => dotEl.classList.add('on');
+      ws.onclose = () => {
+        dotEl.classList.remove('on');
+        setTimeout(connectWS, 2000);
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'item_created' && msg.item) {
+          items = [msg.item, ...items.filter(x => x.id !== msg.item.id)].slice(0, 100);
+          render();
+        } else if (msg.type === 'item_deleted') {
+          items = items.filter(x => x.id !== msg.id);
+          render();
+        } else if (msg.type === 'items_cleared') {
+          items = [];
+          render();
+        }
+      };
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    document.getElementById('sendTextBtn').onclick = () => sendText(textInput.value);
+    document.getElementById('refreshBtn').onclick = loadItems;
+    document.getElementById('clearBtn').onclick = async () => {
+      await fetch('/api/items', { method: 'DELETE', headers: authHeaders() });
+    };
+    document.getElementById('saveTokenBtn').onclick = () => {
+      token = tokenInput.value.trim();
+      localStorage.setItem('orttp_web_token', token);
+      loadItems();
+      connectWS();
+    };
+    document.getElementById('pasteSendBtn').onclick = async () => {
+      try {
+        if (navigator.clipboard.read) {
+          const clipItems = await navigator.clipboard.read();
+          for (const ci of clipItems) {
+            const imgType = ci.types.find(t => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await ci.getType(imgType);
+              await sendImage(new File([blob], 'paste.png', { type: imgType }));
+              return;
+            }
+          }
+        }
+        const txt = await navigator.clipboard.readText();
+        if (txt) await sendText(txt);
+      } catch {
+        showToast('请直接在输入框按 Ctrl+V');
+      }
+    };
+    textInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendText(textInput.value);
+      }
+    });
+    window.addEventListener('paste', async (e) => {
+      const files = e.clipboardData?.files;
+      if (files && files.length) {
+        e.preventDefault();
+        for (const f of files) if (f.type.startsWith('image/')) await sendImage(f);
+      }
+    });
+    fileInput.onchange = async () => {
+      for (const f of fileInput.files) await sendImage(f);
+      fileInput.value = '';
+    };
+    const dz = document.getElementById('dropZone');
+    dz.addEventListener('dragover', e => e.preventDefault());
+    dz.addEventListener('drop', async e => {
+      e.preventDefault();
+      for (const f of e.dataTransfer.files) if (f.type.startsWith('image/')) await sendImage(f);
+    });
+
+    loadItems();
+    connectWS();
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+name: Build iOS IPA & Update ESign Source
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "App version (e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+      notes:
+        description: "Release notes"
+        required: false
+        default: "ORTTP 局域网图文极速互传"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Resolve version metadata
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            NOTES="${{ inputs.notes }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            NOTES="Release v${VERSION}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "notes=${NOTES}" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      - name: Generate Xcode project & build unsigned app
+        run: |
+          cd ios
+          xcodegen generate
+          xcodebuild \
+            -project ORTTP.xcodeproj \
+            -scheme ORTTP \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            clean build
+
+      - name: Package unsigned IPA
+        id: ipa
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          APP_PATH="ios/build/Build/Products/Release-iphoneos/ORTTP.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Built .app not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf ipa_out "ORTTP-${VERSION}.ipa"
+          mkdir -p ipa_out/Payload
+          cp -R "$APP_PATH" ipa_out/Payload/
+          (cd ipa_out && zip -qry "../ORTTP-${VERSION}.ipa" Payload)
+          IPA_SIZE=$(wc -c < "ORTTP-${VERSION}.ipa" | tr -d ' ')
+          if [ "$IPA_SIZE" -le 0 ]; then
+            echo "Empty IPA produced"
+            exit 1
+          fi
+          echo "ipa_name=ORTTP-${VERSION}.ipa" >> "$GITHUB_OUTPUT"
+          echo "ipa_size=${IPA_SIZE}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          TAG="v${VERSION}"
+          IPA="${{ steps.ipa.outputs.ipa_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" --clobber
+          else
+            gh release create "$TAG" "$IPA" \
+              --title "ORTTP ${TAG}" \
+              --notes "${{ steps.meta.outputs.notes }}"
+          fi
+
+      - name: Update esign-source.json
+        run: |
+          VERSION="${{ steps.meta.outputs.version }}"
+          IPA="${{ steps.ipa.outputs.ipa_name }}"
+          IPA_URL="https://github.com/${{ github.repository }}/releases/download/v${VERSION}/${IPA}"
+          ICON_URL="https://raw.githubusercontent.com/${{ github.repository }}/main/ios/AppIcon.png"
+          SOURCE_URL="https://raw.githubusercontent.com/${{ github.repository }}/main/esign-source.json"
+          python3 scripts/update_esign_source.py \
+            --source esign-source.json \
+            --version "${VERSION}" \
+            --ipa-url "${IPA_URL}" \
+            --ipa-size "${{ steps.ipa.outputs.ipa_size }}" \
+            --date "${{ steps.meta.outputs.date }}" \
+            --notes "${{ steps.meta.outputs.notes }}" \
+            --icon-url "${ICON_URL}" \
+            --source-url "${SOURCE_URL}"
+
+      - name: Commit updated esign-source.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout main
+          git pull --rebase origin main
+          git add esign-source.json
+          if ! git diff --cached --quiet; then
+            git commit -m "[skip ci] chore: update esign-source.json for v${{ steps.meta.outputs.version }}"
+            git push origin main
+          fi

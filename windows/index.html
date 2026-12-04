@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORTTP 剪贴中转</title>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="status-group">
+        <span id="connDot" class="dot" title="连接状态"></span>
+        <span class="app-title">ORTTP</span>
+        <span id="connText" class="conn-label">连接中</span>
+      </div>
+      <div class="top-actions">
+        <button id="autoCopyBtn" class="pill-btn" title="收到手机发来的新内容时自动写入剪贴板">自动复制</button>
+        <button id="pinBtn" class="pill-btn" title="窗口置顶">置顶</button>
+        <button id="settingsBtn" class="icon-btn" title="设置">⚙</button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel hidden">
+      <div class="field">
+        <label for="serverUrlInput">N1 中转地址</label>
+        <input id="serverUrlInput" type="text" placeholder="http://192.168.1.75:8765" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="deviceNameInput">本机名称</label>
+          <input id="deviceNameInput" type="text" placeholder="Windows" />
+        </div>
+        <div class="field">
+          <label for="tokenInput">访问口令（可选）</label>
+          <input id="tokenInput" type="password" placeholder="留空表示无口令" />
+        </div>
+      </div>
+      <div class="settings-actions">
+        <button id="testConnBtn" class="btn-secondary">测试连接</button>
+        <button id="clearAllBtn" class="btn-danger">清空历史</button>
+        <span class="spacer"></span>
+        <button id="saveSettingsBtn" class="btn-primary">保存</button>
+      </div>
+      <div class="hint">全局快捷键：<b>Alt + Shift + V</b> 随时呼出/隐藏窗口 · 关闭窗口自动最小化到托盘</div>
+    </section>
+
+    <section id="dropZone" class="composer">
+      <div class="composer-quick">
+        <button id="pasteSendBtn" class="btn-primary btn-big">📋 粘贴并发送（图/文）</button>
+        <label class="btn-secondary btn-pick">
+          🖼 选图
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        </label>
+      </div>
+      <div class="composer-input-row">
+        <textarea id="textInput" rows="2" placeholder="输入文字（Enter 发送，Shift+Enter 换行），或直接 Ctrl+V / 拖入图片"></textarea>
+        <button id="sendTextBtn" class="btn-primary btn-send">发送</button>
+      </div>
+    </section>
+
+    <main id="list" class="timeline"></main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="lightbox" class="lightbox hidden">
+    <img id="lightboxImg" alt="原图预览" />
+    <div class="lightbox-bar">
+      <button id="lbCopyBtn" class="btn-primary">复制图片</button>
+      <button id="lbSaveBtn" class="btn-secondary">保存到下载</button>
+      <button id="lbCloseBtn" class="btn-secondary">关闭</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

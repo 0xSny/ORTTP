@@ -1,0 +1,20 @@
+[Unit]
+Description=ORTTP LAN Clipboard Relay Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/orttp
+Environment=ORTTP_ADDR=:8765
+Environment=ORTTP_DATA_DIR=/opt/orttp/data
+Environment=ORTTP_MAX_ITEMS=100
+Environment=ORTTP_MAX_UPLOAD_MB=25
+EnvironmentFile=-/opt/orttp/orttp.env
+ExecStart=/opt/orttp/orttp-server
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
