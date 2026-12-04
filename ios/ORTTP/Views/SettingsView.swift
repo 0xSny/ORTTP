@@ -15,14 +15,23 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("N1 中转服务器") {
-                    TextField("例如 http://192.168.1.75:8765", text: $draftURL)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("访问口令（可选，无则留空）", text: $draftToken)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField("本机显示名称", text: $draftDeviceName)
+                    LabeledContent("地址") {
+                        TextField("http://192.168.1.75:8765", text: $draftURL)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("口令") {
+                        SecureField("未设口令可留空", text: $draftToken)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .multilineTextAlignment(.trailing)
+                    }
+                    LabeledContent("设备名") {
+                        TextField("iPhone", text: $draftDeviceName)
+                            .multilineTextAlignment(.trailing)
+                    }
 
                     Button {
                         runTest()
@@ -91,7 +100,7 @@ struct SettingsView: View {
         isTesting = true
         testStatus = ""
         Task {
-            let res = await client.checkHealth(urlOverride: draftURL)
+            let res = await client.checkHealth(urlOverride: draftURL, tokenOverride: draftToken)
             isTesting = false
             switch res {
             case .success(let (health, ms)):

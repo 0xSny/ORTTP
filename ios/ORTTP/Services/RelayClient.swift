@@ -168,7 +168,7 @@ final class RelayClient: ObservableObject {
         }
     }
 
-    func checkHealth(urlOverride: String? = nil) async -> Result<(HealthResponse, Int), Error> {
+    func checkHealth(urlOverride: String? = nil, tokenOverride: String? = nil) async -> Result<(HealthResponse, Int), Error> {
         let base = Self.normalizeServerURL(urlOverride ?? serverURL)
         guard let url = URL(string: "\(base)/api/health") else {
             return .failure(URLError(.badURL))
@@ -181,6 +181,25 @@ final class RelayClient: ObservableObject {
             }
             let health = try JSONDecoder().decode(HealthResponse.self, from: data)
             let ms = Int(Date().timeIntervalSince(start) * 1000)
+
+            if health.authRequired {
+                guard let itemsURL = URL(string: "\(base)/api/items?limit=1") else {
+                    return .failure(URLError(.badURL))
+                }
+                var req = URLRequest(url: itemsURL)
+                let tok = (tokenOverride ?? token).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !tok.isEmpty {
+                    req.setValue(tok, forHTTPHeaderField: "X-Token")
+                }
+                let (_, itemsResp) = try await session.data(for: req)
+                if let itemsHTTP = itemsResp as? HTTPURLResponse, itemsHTTP.statusCode == 401 {
+                    return .failure(NSError(
+                        domain: "ORTTP",
+                        code: 401,
+                        userInfo: [NSLocalizedDescriptionKey: "已连通，但访问口令错误或未填写"]
+                    ))
+                }
+            }
             return .success((health, ms))
         } catch {
             return .failure(error)

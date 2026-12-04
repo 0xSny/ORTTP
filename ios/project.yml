@@ -32,7 +32,6 @@ targets:
         UILaunchScreen: {}
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
-          NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: "用于连接局域网内的 N1 中转盒子以实时互传文字和图片"
         NSPhotoLibraryAddUsageDescription: "用于将接收到的图片保存到相册"
         UISupportedInterfaceOrientations:
