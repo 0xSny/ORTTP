@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gorilla/websocket"
 )
@@ -32,7 +33,7 @@ func makeTestPNG(w, h int) []byte {
 func setupTestServer(t *testing.T, token string, maxItems int) (*httptest.Server, *Store) {
 	t.Helper()
 	dir := t.TempDir()
-	store, err := NewStore(dir, maxItems)
+	store, err := NewStore(dir, maxItems, 10*time.Minute)
 	if err != nil {
 		t.Fatalf("NewStore: %v", err)
 	}
@@ -234,4 +235,59 @@ func TestTokenAuthAndEvictionAndWS(t *testing.T) {
 		t.Fatalf("unexpected items after eviction: %+v", listResp.Items)
 	}
 	_ = filepath.Join("", "")
+}
+
+func TestAutoExpireTTL(t *testing.T) {
+	dir := t.TempDir()
+	store, err := NewStore(dir, 10, 120*time.Millisecond)
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	hub := NewHub()
+	app := NewApp(store, hub, "", 25)
+	srv := httptest.NewServer(app.Handler())
+	defer srv.Close()
+
+	// Upload text
+	resText, err := http.Post(srv.URL+"/api/text", "application/json", strings.NewReader(`{"text":"temp","sender":"iOS"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resText.Body.Close()
+
+	// Upload image
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	part, _ := mw.CreateFormFile("file", "tmp.png")
+	_, _ = part.Write(makeTestPNG(600, 400))
+	_ = mw.Close()
+	resImg, err := http.Post(srv.URL+"/api/image", mw.FormDataContentType(), &body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resImg.Body.Close()
+
+	if store.Count() != 2 {
+		t.Fatalf("expected 2 items before expiry, got %d", store.Count())
+	}
+
+	time.Sleep(180 * time.Millisecond)
+
+	removedIDs, err := store.PruneExpired(time.Now().UTC())
+	if err != nil {
+		t.Fatalf("PruneExpired: %v", err)
+	}
+	if len(removedIDs) != 2 {
+		t.Fatalf("expected 2 expired items removed, got %d", len(removedIDs))
+	}
+	if store.Count() != 0 {
+		t.Fatalf("expected 0 items after expiry, got %d", store.Count())
+	}
+	entries, err := os.ReadDir(store.FilesDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("expected expired image files deleted, found %d", len(entries))
+	}
 }

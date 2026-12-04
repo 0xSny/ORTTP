@@ -241,6 +241,12 @@ private struct ClipCardView: View {
 
                 Spacer()
 
+                if let ttl = item.remainingTTLText {
+                    Text(ttl)
+                        .font(.caption2)
+                        .foregroundColor(.orange)
+                }
+
                 if item.isImage, let w = item.width, let h = item.height, w > 0, h > 0 {
                     Text("\(w)×\(h) · \(item.formattedSize)")
                         .font(.caption2)

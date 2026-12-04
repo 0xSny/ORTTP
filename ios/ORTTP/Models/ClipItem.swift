@@ -13,6 +13,7 @@ struct ClipItem: Identifiable, Codable, Equatable {
     let height: Int?
     let sender: String
     let createdAt: String
+    let expiresAt: String?
 
     var isImage: Bool {
         kind == "image"
@@ -30,6 +31,21 @@ struct ClipItem: Identifiable, Codable, Equatable {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
         return f.string(from: date)
+    }
+
+    var remainingTTLText: String? {
+        guard let expiresAt = expiresAt, !expiresAt.isEmpty else { return nil }
+        let isoFrac = ISO8601DateFormatter()
+        isoFrac.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let isoPlain = ISO8601DateFormatter()
+        isoPlain.formatOptions = [.withInternetDateTime]
+        guard let exp = isoFrac.date(from: expiresAt) ?? isoPlain.date(from: expiresAt) else {
+            return nil
+        }
+        let diff = exp.timeIntervalSinceNow
+        if diff <= 0 { return "即将销毁" }
+        let mins = Int(ceil(diff / 60.0))
+        return "\(mins)分钟后销毁"
     }
 
     var formattedSize: String {

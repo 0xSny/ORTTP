@@ -194,7 +194,8 @@
         card.className = 'card';
         const meta = document.createElement('div');
         meta.className = 'meta';
-        meta.innerHTML = `<span class="badge">${escapeHtml(it.sender || 'Unknown')}</span><span>${new Date(it.createdAt).toLocaleTimeString()}</span>`;
+        const ttlStr = formatTTL(it.expiresAt);
+        meta.innerHTML = `<span class="badge">${escapeHtml(it.sender || 'Unknown')}</span><span>${new Date(it.createdAt).toLocaleTimeString()}</span>${ttlStr ? `<span style="margin-left:auto;">${ttlStr}</span>` : ''}`;
         card.appendChild(meta);
 
         if (it.kind === 'image') {
@@ -318,6 +319,16 @@
         }
       };
     }
+
+    function formatTTL(expiresAt) {
+      if (!expiresAt) return '';
+      const diffMs = new Date(expiresAt).getTime() - Date.now();
+      if (diffMs <= 0) return '即将销毁';
+      const mins = Math.ceil(diffMs / 60000);
+      return `${mins}分钟后销毁`;
+    }
+
+    setInterval(() => { if (items.length) render(); }, 30000);
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));

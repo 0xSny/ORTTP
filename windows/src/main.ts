@@ -14,6 +14,7 @@ interface ClipItem {
   height?: number;
   sender: string;
   createdAt: string;
+  expiresAt?: string;
 }
 
 const DEFAULT_SERVER = 'http://192.168.1.75:8765';
@@ -180,6 +181,15 @@ function formatTime(iso: string): string {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
 
+function formatTTL(expiresAt?: string): string {
+  if (!expiresAt) return '';
+  const diffMs = new Date(expiresAt).getTime() - Date.now();
+  if (Number.isNaN(diffMs)) return '';
+  if (diffMs <= 0) return '即将销毁';
+  const mins = Math.ceil(diffMs / 60000);
+  return `${mins}分钟后销毁`;
+}
+
 function formatBytes(bytes?: number): string {
   if (!bytes || bytes <= 0) return '';
   if (bytes < 1024) return `${bytes} B`;
@@ -206,6 +216,14 @@ function render() {
     const timeEl = document.createElement('span');
     timeEl.textContent = formatTime(item.createdAt);
     meta.append(badge, timeEl);
+    const ttlLabel = formatTTL(item.expiresAt);
+    if (ttlLabel) {
+      const ttlSpacer = document.createElement('span');
+      ttlSpacer.className = 'spacer';
+      const ttlEl = document.createElement('span');
+      ttlEl.textContent = ttlLabel;
+      meta.append(ttlSpacer, ttlEl);
+    }
     card.appendChild(meta);
 
     if (item.kind === 'image' && item.imageUrl) {
@@ -535,3 +553,6 @@ void invoke('sync_tray_config', {
 
 syncToolbarState();
 connectWS();
+window.setInterval(() => {
+  if (items.length > 0) render();
+}, 30000);

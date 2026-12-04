@@ -13,12 +13,13 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 //go:embed web/index.html
 var webFS embed.FS
 
-const serverVersion = "1.0.0"
+const serverVersion = "1.1.0"
 
 var safeFileNameRe = regexp.MustCompile(`^[a-zA-Z0-9._-]+$`)
 
@@ -111,6 +112,7 @@ func (a *App) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"version":      serverVersion,
 		"authRequired": a.token != "",
 		"itemCount":    a.store.Count(),
+		"ttlMinutes":   int(a.store.TTL() / time.Minute),
 	})
 }
 
