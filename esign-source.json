@@ -1,0 +1,34 @@
+{
+  "name": "ORTTP 官方源",
+  "identifier": "com.sny.orttp.source",
+  "subtitle": "Windows & iOS 局域网图文互传",
+  "description": "ORTTP 自签订阅源，由 GitHub Actions 自动构建并同步最新版本。",
+  "iconURL": "https://raw.githubusercontent.com/0xSny/ORTTP/main/ios/AppIcon.png",
+  "sourceURL": "https://raw.githubusercontent.com/0xSny/ORTTP/main/esign-source.json",
+  "apps": [
+    {
+      "name": "ORTTP",
+      "bundleIdentifier": "com.sny.orttp",
+      "developerName": "0xSny",
+      "subtitle": "N1 局域网极速图文剪贴板",
+      "localizedDescription": "配合 N1 盒子与 Windows 客户端使用的局域网图文互传工具。支持 iOS 原生免弹窗 PasteButton 一键粘贴发送、原图发送与缩略图预览、一键复制文字与图片到系统剪贴板、WebSocket 实时同步。",
+      "iconURL": "https://raw.githubusercontent.com/0xSny/ORTTP/main/ios/AppIcon.png",
+      "tintColor": "#2563EB",
+      "category": "UTILITIES",
+      "version": "1.0.0",
+      "versionDate": "2026-12-04",
+      "versionDescription": "初版发布：支持 N1 局域网实时互传图文、免弹窗一键粘贴发送与快捷复制",
+      "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.0/ORTTP-1.0.0.ipa",
+      "size": 537092,
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-04",
+          "localizedDescription": "初版发布：支持 N1 局域网实时互传图文、免弹窗一键粘贴发送与快捷复制",
+          "downloadURL": "https://github.com/0xSny/ORTTP/releases/download/v1.0.0/ORTTP-1.0.0.ipa",
+          "size": 537092
+        }
+      ]
+    }
+  ]
+}
